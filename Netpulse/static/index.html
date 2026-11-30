@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetPulse</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e5e8ec;--ink:#1c2430;--mut:#667085;--blue:#1d4ed8;--vio:#7c6bc4;--rose:#e2607f;--ok:#0f7a43;--okbg:#eaf7ef;--wn:#a45a06;--wnbg:#fdf5dc;--bad:#b4232c;--badbg:#fdeceb}
+@media(prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1c2027;--line:#2c323b;--ink:#e8ebf0;--mut:#98a2b3;--blue:#7ea2ff;--okbg:#12291c;--ok:#5fd394;--wnbg:#2c2410;--wn:#f0b862;--badbg:#2e1719;--bad:#f2837b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:28px;padding:0 24px;height:52px}
+header b{font-size:16px;font-weight:600}nav{display:flex;height:100%}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:0 14px;font:inherit;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--blue);border-color:var(--blue)}
+.sp{flex:1}select,input,button{font:inherit;color:var(--ink)}
+select,input{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button.b{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.g{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 48px}.view{display:none}.view.on{display:block}
+.row{display:grid;gap:16px;margin-bottom:16px}.c4{grid-template-columns:repeat(4,1fr)}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:800px){.c4,.c2,.c3{grid-template-columns:1fr 1fr}}@media(max-width:520px){.c4,.c2,.c3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px}
+.card h3{margin:0 0 12px;font-size:14px;font-weight:600}.k{color:var(--mut)}.big{font-size:22px;font-weight:600;margin-top:4px}
+.pill{display:inline-block;padding:1px 8px;border-radius:3px;font-size:12px}
+.ok{background:var(--okbg);color:var(--ok)}.wn{background:var(--wnbg);color:var(--wn)}.bad{background:var(--badbg);color:var(--bad)}
+.sim{background:var(--wnbg);color:var(--wn);padding:2px 8px;border-radius:3px;font-size:12px;margin-left:8px}
+.live{background:var(--okbg);color:var(--ok);padding:2px 8px;border-radius:3px;font-size:12px;margin-left:8px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;color:var(--mut);padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+td{padding:8px 10px;border-bottom:1px solid var(--line)}td.m,.m{font-family:Consolas,monospace;font-size:13px}
+.form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.form input{flex:1;min-width:180px}
+pre{background:var(--bg);border:1px solid var(--line);padding:10px;overflow:auto;max-height:240px;margin:12px 0 0;font:12px Consolas,monospace}
+svg text{fill:var(--mut);font-size:11px}.err{color:var(--bad);margin-top:8px}.note{color:var(--mut);font-size:13px;margin-top:8px}
+</style></head><body>
+<header><b>NetPulse</b><nav id="nav"><button data-v="overview" class="on">Overview</button><button data-v="tools">Diagnostics</button><button data-v="monitor">Monitoring</button></nav><span class="sp"></span>
+<select id="scn" aria-label="Simulated scenario"></select><button class="g" id="exp">Export CSV</button></header>
+<main>
+<section class="view on" id="overview">
+ <p class="note" style="margin-top:0">Showing <span class="sim">Simulated data</span> for the selected scenario. Live results appear under Diagnostics and Monitoring.</p>
+ <div class="row c4" id="kpi"></div>
+ <div class="row c3" id="health"></div>
+ <div class="row c2"><div class="card"><h3>Average latency (48h)</h3><div id="ch1"></div></div><div class="card"><h3>Packet loss (48h)</h3><div id="ch2"></div></div></div>
+</section>
+<section class="view" id="tools">
+ <div class="card" style="margin-bottom:16px"><div class="form"><input id="tgt" placeholder="Hostname or IP, e.g. 8.8.8.8" value="8.8.8.8">
+ <button class="b" data-t="ping">Ping</button><button class="g" data-t="trace">Traceroute</button><button class="g" data-t="dns">DNS check</button></div>
+ <div class="note">Only fixed, read-only commands run, without administrator rights. Targets must be hosts you are allowed to test.</div><div id="out"></div></div>
+</section>
+<section class="view" id="monitor">
+ <div class="card" style="margin-bottom:16px"><h3>Add a device</h3><div class="form">
+ <input id="hn" placeholder="Name" style="max-width:160px"><input id="ha" placeholder="IP or hostname"><input id="hi" type="number" min="30" value="60" style="max-width:110px" title="Interval in seconds (min 30)">
+ <input id="hl" type="number" value="150" style="max-width:110px" title="Max latency ms"><input id="hp" type="number" value="5" style="max-width:90px" title="Max loss %">
+ <button class="b" id="add">Add</button><button class="g" id="pz">Pause</button></div><div class="note">Interval in seconds (minimum 30), alert latency in ms, alert loss in %.</div><div id="herr" class="err"></div></div>
+ <div class="card"><h3>Monitored devices <span class="live">Live</span></h3><div id="hosts"></div></div>
+</section></main>
+<script>
+const $=s=>document.querySelector(s),api=(u,b,m)=>fetch(u,{method:m||(b?'POST':'GET'),headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SC={normal:'Normal connectivity',high_latency:'High latency',packet_loss:'Packet loss',dns_failure:'DNS failure',unreachable:'Unreachable'};
+$('#scn').innerHTML=Object.entries(SC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===e.target))};
+function area(el,rows,key,color,unit,max){const W=520,H=200,p=36,v=rows.map(r=>r[key]??0),m=max||Math.max(1,...v)*1.15,x=i=>p+i*(W-p-6)/(v.length-1),y=n=>H-22-(n/m)*(H-34);
+ let d=v.map((n,i)=>`${i?'L':'M'}${x(i)},${y(n)}`).join(''),g='';for(let i=0;i<=4;i++){const n=m*i/4;g+=`<line x1="${p}" x2="${W}" y1="${y(n)}" y2="${y(n)}" stroke="var(--line)"/><text x="0" y="${y(n)+4}">${n.toFixed(m<10?1:0)}${unit}</text>`}
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}<path d="${d}L${x(v.length-1)},${y(0)}L${p},${y(0)}Z" fill="${color}" opacity=".22"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.8"/></svg>`}
+let SIM=null;
+async function loadSim(){const s=$('#scn').value;SIM=await api('/api/sim/'+s);const t=SIM.stats,st=!SIM.reachable?['bad','Unreachable']:t.loss>5||t.avg>150?['wn','Degraded']:['ok','Healthy'];
+ const k=(a,b,c)=>`<div class="card"><div class="k">${a}</div><div class="big">${b}</div><div class="k" style="font-size:12px">${c||''}</div></div>`;
+ $('#kpi').innerHTML=k('Connectivity',`<span class="pill ${st[0]}" style="font-size:15px">${st[1]}</span>`)+k('Avg latency',t.avg==null?'n/a':t.avg+' ms',t.avg==null?'':`min ${t.min} / max ${t.max} ms`)+k('Packet loss',t.loss+'%')+k('DNS resolution',SIM.dns_ok?'Working':'<span style="color:var(--bad)">Failing</span>');
+ const bad=SIM.series.filter(r=>r.loss>5||(r.latency||0)>150||r.latency==null).length,n=SIM.series.length,hb=(c,a,b)=>`<div class="card ${c}" style="border-color:currentColor"><div class="big">${a}</div>${b}</div>`;
+ $('#health').innerHTML=hb('ok',n-bad,'Healthy intervals')+hb('wn',0,'Degraded intervals')+hb('bad',bad,'Intervals breaching thresholds');
+ area($('#ch1'),SIM.series,'latency','#7c6bc4',' ms');area($('#ch2'),SIM.series,'loss','#e2607f','%')}
+$('#scn').onchange=loadSim;
+$('#exp').onclick=async()=>{const r=await fetch('/api/export/csv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:SIM.series.map(x=>({...x,source:'simulated: '+SIM.label}))})});const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='netpulse.csv';a.click()};
+document.querySelector('#tools .form').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;const o=$('#out');o.innerHTML='<p class="note">Running… this can take up to a minute.</p>';
+ try{const r=await api('/api/'+t,{target:$('#tgt').value});let h='<p><span class="live">Live result</span></p>';
+ if(t=='ping')h+=`<table><tr><th>Sent</th><th>Received</th><th>Lost</th><th>Loss</th><th>Min</th><th>Avg</th><th>Max</th></tr><tr><td>${r.sent}</td><td>${r.received}</td><td>${r.lost}</td><td>${r.loss_pct}%</td><td>${r.min??'–'}</td><td>${r.avg??'–'}</td><td>${r.max??'–'}</td></tr></table>`;
+ if(t=='trace')h+=`<table><tr><th>Hop</th><th>Address</th><th>Response times (ms)</th></tr>${r.hops.map(x=>`<tr><td>${x.hop}</td><td class="m">${x.ip||'No reply'}</td><td class="m">${x.rtts.join(' / ')||'–'}</td></tr>`).join('')}</table><p class="note">A hop with no reply is not proof of packet loss. Many routers ignore or rate-limit these probes while still forwarding traffic. If later hops and the destination reply normally, the path is fine.</p>`;
+ if(t=='dns'){const rows=[['This computer',r.system],...Object.entries(r.servers).map(([k,v])=>[k+' ('+v.server+')',v])];h+=`<table><tr><th>Resolver</th><th>Result</th><th>Answer</th><th>Time</th></tr>${rows.map(([k,v])=>`<tr><td>${k}</td><td><span class="pill ${v.ok?'ok':'bad'}">${v.ok?'Resolved':'Failed'}</span></td><td class="m">${esc((v.ips||[]).join(', ')||v.error||'')}</td><td>${v.ms??'–'} ms</td></tr>`).join('')}</table>`}
+ o.innerHTML=h+(r.raw?`<pre>${esc(r.raw)}</pre>`:'')}catch(x){o.innerHTML=`<div class="err">${esc(x.message)}</div>`}};
+async function loadHosts(){const r=await api('/api/hosts');$('#pz').textContent=r.paused?'Resume':'Pause';$('#pz').dataset.p=r.paused?1:0;
+ $('#hosts').innerHTML=r.hosts.length?`<table><tr><th>Device</th><th>Address</th><th>Status</th><th>Availability</th><th>Avg latency</th><th>Loss</th><th>Last check</th><th></th></tr>${r.hosts.map(h=>`<tr><td>${esc(h.name)}</td><td class="m">${esc(h.address)}</td><td>${!h.last_check?'<span class="pill wn">Waiting</span>':h.alerts.length?`<span class="pill bad" title="${esc(h.alerts.join('; '))}">${esc(h.alerts[0])}</span>`:'<span class="pill ok">Up</span>'}</td><td>${h.availability??'–'}%</td><td class="m">${h.avg_latency??'–'} ms</td><td>${h.loss??'–'}%</td><td class="k">${h.last_check?h.last_check.slice(11):'–'}</td><td><button class="g" data-d="${h.id}">Remove</button></td></tr>`).join('')}</table>`:'<p class="note">No devices yet. Add one above to start polling.</p>'}
+$('#add').onclick=async()=>{try{await api('/api/hosts',{name:$('#hn').value,address:$('#ha').value,interval:$('#hi').value,max_latency:$('#hl').value,max_loss:$('#hp').value});$('#herr').textContent='';loadHosts()}catch(e){$('#herr').textContent=e.message}};
+$('#pz').onclick=async()=>{await api('/api/pause',{paused:$('#pz').dataset.p!='1'});loadHosts()};
+$('#hosts').onclick=async e=>{if(e.target.dataset.d){await api('/api/hosts/'+e.target.dataset.d,null,'DELETE');loadHosts()}};
+loadSim();loadHosts();setInterval(loadHosts,5000);
+</script></body></html>
